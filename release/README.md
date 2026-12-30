@@ -22,10 +22,35 @@ of releasing it again. To retry a failed build, rerun the Release workflow on `m
 | `.github/workflows/release-{prepare,macos,linux,windows}.yml` | Reusable jobs called by `release.yml` |
 | `.github/actions/build-setup/` | Shared source check and toolchain setup; pins the release Rust version |
 | `release/macos/` | `package.sh` (app, dmg, appcast), `verify.sh`, `manual-sign.sh` (local signing fallback), and Apple signing setup |
-| `release/linux/` | `package.sh` (AppImage and deb), the glibc baseline (`baseline.*`), pinned packaging tools, desktop entry and AppRun |
+| `release/linux/` | `package.sh` (x86_64/ARM64 AppImage and deb), `package-loongarch64.sh` (local Debian deb), the glibc baseline (`baseline.*`), pinned packaging tools, desktop entry and AppRun |
 | `release/linux/arch/` | Arch package recipe, repository staging and installer template |
 | `release/windows/` | `package.ps1` (NSIS, MSI, portable zip), `sign.ps1`, `signpath.ps1`, `verify.ps1`, installer templates |
 | `release/common/` | Shared by all platforms: version, build config, update signing, remote servers, asset staging, publication |
+
+## Local LoongArch Debian package
+
+On a loongarch64 Debian machine (Debian architecture `loong64`), run from the repository root:
+
+```bash
+sudo apt install dpkg desktop-file-utils
+bash release/linux/package-loongarch64.sh
+```
+
+The script requires the Rust toolchain and native build dependencies used by `cargo run --release`.
+It builds `winc` and `winc-pty`, generates the icon, and packages the same desktop integration
+and file manager actions as the x86_64/ARM64 deb. The explicit Rust target keeps its build artifacts
+under `target/loongarch64-unknown-linux-gnu/`; the first run may rebuild dependencies previously
+compiled without `--target`. No AppImage tools, Node.js, container or update signing key is needed.
+
+Install the resulting package with:
+
+```bash
+sudo apt install ./target/loongarch64-unknown-linux-gnu/release/bundle/deb/Winc-$(cat VERSION)-linux-loongarch64.deb
+```
+
+This package is intended for the local system. Its minimum libc6 dependency is conservatively set
+to the installed version, rather than the official release's glibc 2.28 baseline. LoongArch is
+not included in the automated release workflow.
 
 ## Version and source
 
